@@ -37,6 +37,8 @@ public:
 
     const Position& position() const noexcept { return pos_; }
     const SearchOptions& options() const noexcept { return options_; }
+    const std::string& model_path() const noexcept { return model_path_; }
+    bool use_cuda() const noexcept { return use_cuda_; }
 
 private:
     void handle_usi();
@@ -52,11 +54,17 @@ private:
     std::ostream& out_;
     std::mutex out_mtx_;
 
+    bool has_custom_evaluator_ = false;
     std::unique_ptr<IEvaluator> owned_evaluator_;
     IEvaluator* evaluator_ = nullptr;
     SearchOptions options_{};
     SearchEngine search_engine_;
     Position pos_{};
+
+    std::string model_path_;
+    bool use_cuda_ = false;
+    std::string loaded_model_path_;
+    bool loaded_use_cuda_ = false;
 
     std::atomic<bool> stop_requested_{false};
     bool last_go_infinite_{false};

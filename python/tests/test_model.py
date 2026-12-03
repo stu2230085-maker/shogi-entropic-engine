@@ -129,3 +129,24 @@ def test_onnx_export_and_ort_verification(
     for b, (policy_diff, value_diff) in diffs.items():
         assert policy_diff < 1e-4, f"B={b} policy diff {policy_diff} >= 1e-4"
         assert value_diff < 1e-4, f"B={b} value diff {value_diff} >= 1e-4"
+
+
+def test_gatv2_bidirectional_edges_affect_output() -> None:
+    from model.layers import DenseGATv2Block
+
+    torch.manual_seed(11)
+    block = DenseGATv2Block()
+    block.eval()
+
+    x = torch.randn(1, 95, 384)
+    edge_a = torch.zeros(1, 95, 95, 12)
+    edge_b = edge_a.clone()
+    # Flip an incoming edge targeting node 76 from node 10: E[10, 76]
+    edge_b[0, 10, 76, 1] = 1.0
+
+    with torch.no_grad():
+        out_a = block(x, edge_a)
+        out_b = block(x, edge_b)
+
+    # Node 76 must see the incoming edge immediately in a single block via w_e_in
+    assert not torch.allclose(out_a[:, 76, :], out_b[:, 76, :])

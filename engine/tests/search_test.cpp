@@ -189,6 +189,8 @@ TEST(SearchTest, UsiProtocolCommandsAndSelfPlay30PlusMoves) {
     EXPECT_NE(out.str().find("option name BatchSize"), std::string::npos);
     EXPECT_NE(out.str().find("option name Tau0"), std::string::npos);
     EXPECT_NE(out.str().find("option name FpuReduction"), std::string::npos);
+    EXPECT_NE(out.str().find("option name ModelPath"), std::string::npos);
+    EXPECT_NE(out.str().find("option name UseCuda"), std::string::npos);
     EXPECT_NE(out.str().find("usiok"), std::string::npos);
 
     out.str("");
@@ -198,6 +200,9 @@ TEST(SearchTest, UsiProtocolCommandsAndSelfPlay30PlusMoves) {
     EXPECT_TRUE(engine.process_line("setoption name BatchSize value 8"));
     EXPECT_TRUE(engine.process_line("setoption name Tau0 value 0.30"));
     EXPECT_TRUE(engine.process_line("setoption name FpuReduction value 0.20"));
+    EXPECT_TRUE(engine.process_line("setoption name UseCuda value true"));
+    EXPECT_TRUE(engine.process_line("setoption name UseCuda value false"));
+    EXPECT_TRUE(engine.process_line("setoption name ModelPath value "));
     EXPECT_TRUE(engine.process_line("isready"));
     EXPECT_EQ(out.str(), "readyok\n");
     EXPECT_DOUBLE_EQ(engine.options().risk_slope_c, 1.25);
@@ -205,6 +210,8 @@ TEST(SearchTest, UsiProtocolCommandsAndSelfPlay30PlusMoves) {
     EXPECT_EQ(engine.options().batch_size, 8u);
     EXPECT_DOUBLE_EQ(engine.options().tau0, 0.30);
     EXPECT_DOUBLE_EQ(engine.options().fpu_reduction, 0.20);
+    EXPECT_FALSE(engine.use_cuda());
+    EXPECT_TRUE(engine.model_path().empty());
 
     // 2. go infinite + stop
     out.str("");
