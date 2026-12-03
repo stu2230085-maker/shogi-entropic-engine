@@ -1,0 +1,53 @@
+# Build artifacts
+build/
+cmake-build-*/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Dependencies / Third-party binaries
+third_party/
+onnxruntime*/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Model weights, datasets & checkpoints (stored in Google Drive)
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.hcpe
+*.kif
+*.csa
+*.sfen
+*.bin
+data/
+weights/
+checkpoints/
+runs/
+logs/
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
