@@ -23,6 +23,8 @@ add_library(shogi_core STATIC
     src/board/zobrist.cpp
     src/board/position.cpp
     src/board/movegen.cpp
+    src/eval/policy_index.cpp
+    src/eval/feature_encoder.cpp
 )
 target_include_directories(shogi_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -59,11 +61,17 @@ if(SHOGI_BUILD_TESTS)
         tests/math_test.cpp
         tests/board_test.cpp
         tests/perft_test.cpp
+        tests/encoder_test.cpp
     )
     target_link_libraries(shogi_tests PRIVATE
         shogi_core
         GTest::gtest_main
     )
+
+    add_executable(shogi_feature_dump
+        src/eval/feature_dump_main.cpp
+    )
+    target_link_libraries(shogi_feature_dump PRIVATE shogi_core)
 
     include(GoogleTest)
     gtest_discover_tests(shogi_tests)
