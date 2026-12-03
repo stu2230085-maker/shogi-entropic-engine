@@ -44,7 +44,7 @@ uint16_t float_to_fp16(float value) noexcept {
         if (abs_bits < 0x33000000u) {
             return static_cast<uint16_t>(sign);
         }
-        const uint32_t shift = 125u - (abs_bits >> 23);
+        const uint32_t shift = 126u - (abs_bits >> 23);
         const uint32_t mant = 0x00800000u | (abs_bits & 0x007FFFFFu);
         const uint32_t round_bit = 1u << (shift - 1u);
         uint32_t rounded = mant >> shift;
