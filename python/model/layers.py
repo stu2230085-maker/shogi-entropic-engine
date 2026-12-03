@@ -94,6 +94,7 @@ class DenseGATv2Block(nn.Module):
         self.w_l = nn.Linear(d_model, attn_inner_dim, bias=False)
         self.w_r = nn.Linear(d_model, attn_inner_dim, bias=False)
         self.w_e = nn.Linear(edge_feat_dim, attn_inner_dim, bias=False)
+        self.w_e_in = nn.Linear(edge_feat_dim, attn_inner_dim, bias=False)
         self.attn_vec = nn.Parameter(torch.empty(1, 1, 1, num_heads, edge_score_dim))
         nn.init.xavier_uniform_(self.attn_vec.view(num_heads, edge_score_dim))
 
@@ -111,8 +112,10 @@ class DenseGATv2Block(nn.Module):
         # (B, N, H, d_g)
         h_l = self.w_l(x).reshape(-1, n, 1, h, d_g)
         h_r = self.w_r(x).reshape(-1, 1, n, h, d_g)
-        # (B, N, N, H, d_g)
-        h_e = self.w_e(edge_feat).reshape(-1, n, n, h, d_g)
+        # Bidirectional edge features: outgoing E[i, j] + incoming E[j, i] -> (B, N, N, H, d_g)
+        h_e = (self.w_e(edge_feat) + self.w_e_in(edge_feat.transpose(1, 2))).reshape(
+            -1, n, n, h, d_g
+        )
 
         act = F.leaky_relu(h_l + h_r + h_e, negative_slope=self.negative_slope)
         # (B, N, N, H) -> (B, H, N, N)

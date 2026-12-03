@@ -114,9 +114,9 @@ $$\text{policy\_id} = \text{to\_sq} \times 27 + \text{move\_label} \qquad (\text
 - **正規化**: **Pre-RMSNorm**
 
 ### 3.2 Front-end: メモリ効率型 Dense GATv2（3 層）
-全ペア $(95 \times 95)$ に対して密テンソルで動的アテンションを計算する。VRAM 消費を抑えるため、エッジスコア計算の射影次元のみ $d_g = 16$（計 $12 \times 16 = 192$）へ圧縮し、Value の集約はフル次元 $d = 384$ で行う：
+全ペア $(95 \times 95)$ に対して密テンソルで双方向エッジ付き動的アテンションを計算する。`edge_feat[i][j]`（$E_{ij}$: outgoing）と `edge_feat[j][i]`（$E_{ji}$: incoming）の双方を取り込むことで、1 層目から自玉への敵利きや空きマスへの持駒合法打ち先を直接集約できる。VRAM 消費を抑えるため、エッジスコア計算の射影次元のみ $d_g = 16$（計 $12 \times 16 = 192$）へ圧縮し、Value の集約はフル次元 $d = 384$ で行う：
 
-$$e_{ij}^{(h)} = a_h^\top\,\mathrm{LeakyReLU}\!\left(W_l^{(h)} x_i + W_r^{(h)} x_j + W_e^{(h)} E_{ij}\right)$$
+$$e_{ij}^{(h)} = a_h^\top\,\mathrm{LeakyReLU}\!\left(W_l^{(h)} x_i + W_r^{(h)} x_j + W_e^{(h)} E_{ij} + W_{e,\text{in}}^{(h)} E_{ji}\right)$$
 
 これにより Colab 無料枠 T4 (VRAM 16 GB) 上でも BF16 / FP16 でバッチサイズ 64〜128 を余裕をもって処理できる。
 
