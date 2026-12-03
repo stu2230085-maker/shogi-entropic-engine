@@ -1,7 +1,12 @@
 #include <iostream>
-#include "version.hpp"
+
+#include "usi/usi_protocol.hpp"
 
 int main() {
-    std::cout << shogi::kEngineName << " " << shogi::kEngineVersion << "\n";
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+
+    shogi::UsiEngine engine(std::cout);
+    engine.run_loop(std::cin);
     return 0;
 }
