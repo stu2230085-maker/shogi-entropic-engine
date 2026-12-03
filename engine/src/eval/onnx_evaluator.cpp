@@ -105,6 +105,9 @@ Ort::Env& shared_ort_env() {
 } // namespace
 
 struct OnnxRuntimeEvaluator::Impl {
+    // Must be initialized first so ONNX Runtime registers its DefaultLogger
+    // before Ort::MemoryInfo, Ort::SessionOptions, or AppendExecutionProvider_CUDA runs.
+    Ort::Env& env;
     std::string model_path;
     OnnxRuntimeOptions options;
     Ort::Session session{nullptr};
@@ -122,7 +125,7 @@ struct OnnxRuntimeEvaluator::Impl {
     std::vector<int64_t> king_buf;
 
     Impl(const std::string& path, const OnnxRuntimeOptions& opts)
-        : model_path(path), options(opts) {
+        : env(shared_ort_env()), model_path(path), options(opts) {
         if (path.empty()) {
             throw std::invalid_argument("OnnxRuntimeEvaluator requires a non-empty model_path");
         }
@@ -140,7 +143,7 @@ struct OnnxRuntimeEvaluator::Impl {
             cuda_enabled = true;
         }
 
-        session = Ort::Session(shared_ort_env(), path.c_str(), session_opts);
+        session = Ort::Session(env, path.c_str(), session_opts);
 
         if (session.GetInputCount() < 3) {
             throw std::runtime_error("ONNX model must have at least 3 inputs (node_feat, edge_feat, king_idx)");
