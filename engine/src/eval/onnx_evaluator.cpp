@@ -137,9 +137,25 @@ struct OnnxRuntimeEvaluator::Impl {
         }
 
         if (opts.use_cuda) {
-            OrtCUDAProviderOptions cuda_opts{};
-            cuda_opts.device_id = opts.cuda_device_id;
-            session_opts.AppendExecutionProvider_CUDA(cuda_opts);
+            // Use the modern V2 CUDA provider options API (avoids struct layout/ABI
+            // mismatch between NuGet C headers and libonnxruntime_providers_cuda.so).
+            OrtCUDAProviderOptionsV2* cuda_opts_v2 = nullptr;
+            Ort::ThrowOnError(Ort::GetApi().CreateCUDAProviderOptions(&cuda_opts_v2));
+            try {
+                const std::string dev_id_str = std::to_string(opts.cuda_device_id);
+                const char* keys[] = {"device_id"};
+                const char* vals[] = {dev_id_str.c_str()};
+                Ort::ThrowOnError(Ort::GetApi().UpdateCUDAProviderOptions(
+                    cuda_opts_v2, keys, vals, 1));
+                session_opts.AppendExecutionProvider_CUDA_V2(*cuda_opts_v2);
+                Ort::GetApi().ReleaseCUDAProviderOptions(cuda_opts_v2);
+                cuda_opts_v2 = nullptr;
+            } catch (...) {
+                if (cuda_opts_v2 != nullptr) {
+                    Ort::GetApi().ReleaseCUDAProviderOptions(cuda_opts_v2);
+                }
+                throw;
+            }
             cuda_enabled = true;
         }
 
