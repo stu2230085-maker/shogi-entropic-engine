@@ -37,7 +37,7 @@ venv/
 *.csa
 *.sfen
 *.bin
-data/
+/data/
 weights/
 checkpoints/
 runs/
