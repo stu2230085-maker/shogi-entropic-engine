@@ -1,0 +1,52 @@
+# Copy this file to `.github/workflows/ci.yml` to enable GitHub Actions CI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  cpp-build-and-test:
+    name: C++17 Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Configure CMake
+        run: |
+          cmake -S engine -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DSHOGI_BUILD_TESTS=ON
+
+      - name: Build engine and tests
+        run: cmake --build build --parallel
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+  python-test:
+    name: Python Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./python[dev]"
+
+      - name: Run pytest
+        run: pytest python/tests -v

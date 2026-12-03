@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shogi-entropic-model"
+version = "0.1.0"
+description = "25.2M Dense GATv2 + Transformer (smolgen) model and training pipeline for shogi-entropic-engine"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+ml = [
+    "torch>=2.5",
+    "onnx>=1.16",
+    "onnxruntime>=1.19",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
