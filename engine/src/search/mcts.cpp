@@ -316,7 +316,7 @@ struct SharedSearchState {
 } // namespace
 
 SearchEngine::SearchEngine(IEvaluator& evaluator, SearchOptions options)
-    : evaluator_(evaluator), options_(options) {
+    : evaluator_(&evaluator), options_(options) {
     math::validate_risk_slope(options_.risk_slope_c);
     if (options_.threads == 0) {
         options_.threads = 1;
@@ -399,7 +399,7 @@ SearchResult SearchEngine::search(
         std::vector<EvalInput> root_in(1);
         encode_position(root_pos, root_in[0]);
         std::vector<EvalOutput> root_out;
-        evaluator_.evaluate_batch(root_in, root_out);
+        evaluator_->evaluate_batch(root_in, root_out);
         if (root_out.empty()) {
             throw std::runtime_error("IEvaluator::evaluate_batch returned empty output for root");
         }
@@ -476,7 +476,7 @@ SearchResult SearchEngine::search(
                 batch_inputs[i] = batch_reqs[i]->input;
             }
             batch_outputs.clear();
-            evaluator_.evaluate_batch(batch_inputs, batch_outputs);
+            evaluator_->evaluate_batch(batch_inputs, batch_outputs);
 
             {
                 std::lock_guard<std::mutex> qlk(shared.queue_mtx);

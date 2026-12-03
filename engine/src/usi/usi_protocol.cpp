@@ -8,11 +8,26 @@
 #include <vector>
 
 #include "eval/dummy_evaluator.hpp"
+#ifdef SHOGI_USE_ONNXRUNTIME
+#include "eval/onnx_evaluator.hpp"
+#endif
 #include "version.hpp"
 
 namespace shogi {
 
 namespace {
+
+bool parse_bool_ci(const std::string& s, bool& out) noexcept {
+    if (s == "true" || s == "True" || s == "TRUE" || s == "1") {
+        out = true;
+        return true;
+    }
+    if (s == "false" || s == "False" || s == "FALSE" || s == "0") {
+        out = false;
+        return true;
+    }
+    return false;
+}
 
 std::vector<std::string> split_whitespace(std::string_view sv) {
     std::vector<std::string> tokens;
@@ -66,6 +81,7 @@ bool parse_double(const std::string& s, double& out) noexcept {
 
 UsiEngine::UsiEngine(std::ostream& out, IEvaluator* custom_evaluator)
     : out_(out),
+      has_custom_evaluator_(custom_evaluator != nullptr),
       owned_evaluator_(custom_evaluator == nullptr ? std::make_unique<DummyEvaluator>() : nullptr),
       evaluator_(custom_evaluator != nullptr ? custom_evaluator : owned_evaluator_.get()),
       options_{},
@@ -163,6 +179,8 @@ void UsiEngine::handle_usi() {
         << "option name BatchSize type spin default 16 min 1 max 256\n"
         << "option name Tau0 type string default 0.25\n"
         << "option name FpuReduction type string default 0.25\n"
+        << "option name ModelPath type string default\n"
+        << "option name UseCuda type check default false\n"
         << "option name USI_Hash type spin default 16 min 1 max 4096\n"
         << "usiok";
     send_line(oss.str());
@@ -170,6 +188,37 @@ void UsiEngine::handle_usi() {
 
 void UsiEngine::handle_isready() {
     stop_and_join();
+    if (!has_custom_evaluator_) {
+        if (model_path_.empty()) {
+            if (!loaded_model_path_.empty()) {
+                owned_evaluator_ = std::make_unique<DummyEvaluator>();
+                evaluator_ = owned_evaluator_.get();
+                search_engine_.set_evaluator(*evaluator_);
+                loaded_model_path_.clear();
+                loaded_use_cuda_ = false;
+            }
+        } else if (model_path_ != loaded_model_path_ || use_cuda_ != loaded_use_cuda_) {
+#ifdef SHOGI_USE_ONNXRUNTIME
+            try {
+                OnnxRuntimeOptions ort_opts;
+                ort_opts.use_cuda = use_cuda_;
+                auto ort_eval = std::make_unique<OnnxRuntimeEvaluator>(model_path_, ort_opts);
+                owned_evaluator_ = std::move(ort_eval);
+                evaluator_ = owned_evaluator_.get();
+                search_engine_.set_evaluator(*evaluator_);
+                loaded_model_path_ = model_path_;
+                loaded_use_cuda_ = use_cuda_;
+                send_line(
+                    std::string("info string loaded ONNX model: ") + model_path_ +
+                    (use_cuda_ ? " (CUDA)" : " (CPU)"));
+            } catch (const std::exception& e) {
+                send_line(std::string("info string failed to load ONNX model: ") + e.what());
+            }
+#else
+            send_line("info string SHOGI_USE_ONNXRUNTIME is OFF; using DummyEvaluator");
+#endif
+        }
+    }
     send_line("readyok");
 }
 
@@ -225,6 +274,13 @@ void UsiEngine::handle_setoption(const std::vector<std::string>& tokens) {
         double v = options_.fpu_reduction;
         if (parse_double(value, v)) {
             options_.fpu_reduction = std::clamp(v, 0.0, 10.0);
+        }
+    } else if (name == "ModelPath") {
+        model_path_ = value;
+    } else if (name == "UseCuda") {
+        bool v = use_cuda_;
+        if (parse_bool_ci(value, v)) {
+            use_cuda_ = v;
         }
     } else if (name == "USI_Hash") {
         // Accepted for standard USI GUI compatibility.

@@ -69,6 +69,7 @@ public:
     explicit SearchEngine(IEvaluator& evaluator, SearchOptions options = {});
 
     void set_options(const SearchOptions& options);
+    void set_evaluator(IEvaluator& evaluator) noexcept { evaluator_ = &evaluator; }
     const SearchOptions& options() const noexcept { return options_; }
 
     // Runs parallel batched MCTS on root_pos until limits are reached or stop() is called.
@@ -82,7 +83,7 @@ public:
     void stop() noexcept;
 
 private:
-    IEvaluator& evaluator_;
+    IEvaluator* evaluator_;
     SearchOptions options_;
     std::atomic<bool> internal_stop_{false};
 };
