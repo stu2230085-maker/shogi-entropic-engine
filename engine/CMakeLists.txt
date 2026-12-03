@@ -15,15 +15,23 @@ option(SHOGI_BUILD_TESTS "Build GoogleTest unit tests" ON)
 option(SHOGI_USE_ONNXRUNTIME "Enable ONNX Runtime inference backend" OFF)
 
 # Core library (modules will be added incrementally per phase)
-add_library(shogi_core INTERFACE)
-target_include_directories(shogi_core INTERFACE
+add_library(shogi_core STATIC
+    src/math/value_distribution.cpp
+    src/math/entropic_risk.cpp
+    src/math/variational_mcts.cpp
+    src/board/bitboard.cpp
+    src/board/zobrist.cpp
+    src/board/position.cpp
+    src/board/movegen.cpp
+)
+target_include_directories(shogi_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 if(MSVC)
-    target_compile_options(shogi_core INTERFACE /W4)
+    target_compile_options(shogi_core PRIVATE /W4)
 else()
-    target_compile_options(shogi_core INTERFACE -Wall -Wextra -Wpedantic)
+    target_compile_options(shogi_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # Main USI engine executable
@@ -48,6 +56,9 @@ if(SHOGI_BUILD_TESTS)
 
     add_executable(shogi_tests
         tests/smoke_test.cpp
+        tests/math_test.cpp
+        tests/board_test.cpp
+        tests/perft_test.cpp
     )
     target_link_libraries(shogi_tests PRIVATE
         shogi_core
