@@ -25,6 +25,9 @@ add_library(shogi_core STATIC
     src/board/movegen.cpp
     src/eval/policy_index.cpp
     src/eval/feature_encoder.cpp
+    src/eval/dummy_evaluator.cpp
+    src/search/mcts.cpp
+    src/usi/usi_protocol.cpp
 )
 target_include_directories(shogi_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -62,6 +65,7 @@ if(SHOGI_BUILD_TESTS)
         tests/board_test.cpp
         tests/perft_test.cpp
         tests/encoder_test.cpp
+        tests/search_test.cpp
     )
     target_link_libraries(shogi_tests PRIVATE
         shogi_core
