@@ -12,7 +12,7 @@ namespace shogi {
 struct EvalInput {
     std::array<float, kNumTokens * kNodeFeatDim> node_feat{};                 // (95, 64) row-major [token][ch]
     std::array<uint8_t, kNumTokens * kNumTokens * kEdgeFeatDim> edge_feat{};  // (95, 95, 12) row-major [from][to][ch]
-    std::array<int64_t, 2> king_idx{-1, -1};                                  // [self_king_norm_sq, opp_king_norm_sq]
+    std::array<int64_t, 2> king_idx{0, 0};                                    // [self_king_norm_sq, opp_king_norm_sq] (0 fallback if missing)
 };
 
 // Encodes a Position into side-to-move normalized 95-token graph features.

@@ -141,6 +141,10 @@ TEST_SFENS: list[tuple[str, str]] = [
         "mirror_pair_white",
         "ln2kg1nl/3r3s1/p2ppp1pp/2p3p2/1p4b2/2P1P4/PP1P1PP1P/2S4R1/LN2KG2L w gB2P 42",
     ),
+    (
+        "single_king_missing_opp_black",
+        "9/9/9/9/4R4/9/9/9/4K4 b - 1",
+    ),
 ]
 
 assert len(TEST_SFENS) >= 22
@@ -381,17 +385,18 @@ def test_inference_net_accepts_encoded_tensors() -> None:
         TEST_SFENS[0][1],  # startpos_black
         TEST_SFENS[1][1],  # after_7g7f_white
         TEST_SFENS[21][1],  # matsuri_position
+        TEST_SFENS[-1][1],  # single_king_missing_opp_black
     ]
     encoded = [encode_sfen(s) for s in batch_sfens]
     node_batch = torch.from_numpy(np.stack([e[0] for e in encoded], axis=0))
     edge_batch = torch.from_numpy(np.stack([e[1] for e in encoded], axis=0))
     king_batch = torch.from_numpy(np.stack([e[2] for e in encoded], axis=0))
 
-    assert node_batch.shape == (3, NUM_TOKENS, NODE_CHANNELS)
+    assert node_batch.shape == (4, NUM_TOKENS, NODE_CHANNELS)
     assert node_batch.dtype == torch.float32
-    assert edge_batch.shape == (3, NUM_TOKENS, NUM_TOKENS, EDGE_CHANNELS)
+    assert edge_batch.shape == (4, NUM_TOKENS, NUM_TOKENS, EDGE_CHANNELS)
     assert edge_batch.dtype == torch.uint8
-    assert king_batch.shape == (3, 2)
+    assert king_batch.shape == (4, 2)
     assert king_batch.dtype == torch.int64
 
     torch.manual_seed(0)
@@ -401,7 +406,7 @@ def test_inference_net_accepts_encoded_tensors() -> None:
     with torch.no_grad():
         policy_logits, value_dist = inf_net(node_batch, edge_batch, king_batch)
 
-    assert policy_logits.shape == (3, POLICY_SIZE)
-    assert value_dist.shape == (3, 64)
+    assert policy_logits.shape == (4, POLICY_SIZE)
+    assert value_dist.shape == (4, 64)
     assert torch.isfinite(policy_logits).all()
     assert torch.isfinite(value_dist).all()

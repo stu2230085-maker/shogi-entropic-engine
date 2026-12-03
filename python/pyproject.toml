@@ -21,6 +21,10 @@ ml = [
     "onnxruntime>=1.19",
 ]
 
+[tool.setuptools]
+packages = ["model", "data"]
+py-modules = ["export_onnx"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

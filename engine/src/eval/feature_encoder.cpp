@@ -141,13 +141,13 @@ void encode_position(const Position& pos, EvalInput& out) {
         return flip ? rotate180(nsq) : nsq;
     };
 
-    // 1. King indices in normalized coordinates (-1 if missing)
+    // 1. King indices in normalized coordinates (fallback to 0 if missing for torch.gather safety)
     const Square self_king_orig = pos.king_square(self);
     const Square opp_king_orig = pos.king_square(opp);
     const int self_king_norm = is_valid_square(self_king_orig) ? to_norm(self_king_orig) : -1;
     const int opp_king_norm = is_valid_square(opp_king_orig) ? to_norm(opp_king_orig) : -1;
-    out.king_idx[0] = static_cast<int64_t>(self_king_norm);
-    out.king_idx[1] = static_cast<int64_t>(opp_king_norm);
+    out.king_idx[0] = (self_king_norm >= 0) ? static_cast<int64_t>(self_king_norm) : 0;
+    out.king_idx[1] = (opp_king_norm >= 0) ? static_cast<int64_t>(opp_king_norm) : 0;
 
     const int sk_col = (self_king_norm >= 0) ? col_of(self_king_norm) : 0;
     const int sk_rank = (self_king_norm >= 0) ? rank_of(self_king_norm) : 0;

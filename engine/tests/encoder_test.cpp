@@ -381,7 +381,7 @@ TEST(EncoderTest, MissingKingHandledGracefully) {
     encode_position(pos, in);
 
     EXPECT_EQ(in.king_idx[0], make_square(5, 9));
-    EXPECT_EQ(in.king_idx[1], -1);
+    EXPECT_EQ(in.king_idx[1], 0);
 
     // Opp king relative coords (ch 43..45) must all be 0.0
     for (int sq = 0; sq < kNumSquares; ++sq) {
@@ -389,6 +389,12 @@ TEST(EncoderTest, MissingKingHandledGracefully) {
         EXPECT_FLOAT_EQ(node_at(in, sq, 44), 0.0f);
         EXPECT_FLOAT_EQ(node_at(in, sq, 45), 0.0f);
     }
+
+    // ch 11 (king surround mask) must NOT be set at fallback square 0 for missing opp king
+    EXPECT_EQ(edge_at(in, 0, 0, 11), 0u);
+    EXPECT_EQ(edge_at(in, 0, 1, 11), 0u);
+    // While self king at 5i (76) still has its surround mask set
+    EXPECT_EQ(edge_at(in, 76, 76, 11), 1u);
 }
 
 } // namespace
