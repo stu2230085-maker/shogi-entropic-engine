@@ -97,9 +97,11 @@ float fp16_to_float(uint16_t h) noexcept {
     return result;
 }
 
+// Intentional immortal singleton (no-destroy) to avoid static-destruction order
+// crashes between Ort::Env and CUDA/provider shared libraries at process exit.
 Ort::Env& shared_ort_env() {
-    static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "shogi_entropic");
-    return env;
+    static Ort::Env* env = new Ort::Env(ORT_LOGGING_LEVEL_WARNING, "shogi_entropic");
+    return *env;
 }
 
 } // namespace
